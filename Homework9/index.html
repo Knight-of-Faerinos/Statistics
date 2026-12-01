@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Homework 8: Correlation, Linear Regression &amp; Independence</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js" charset="utf-8"></script>
+</head>
+<body>
+
+    <div class="container">
+        
+        <header>
+            <h1>Homework 8: Correlation &amp; Linear Regression</h1>
+            <p>Ordinary Least Squares, Dual Regression Lines, Geometric Mean &amp; Independence vs. Uncorrelation</p>
+        </header>
+
+        <main>
+            <!-- ========================================================== -->
+            <!-- CONTROL PANEL (Presets, Synthetic Generator & CSV Upload)  -->
+            <!-- ========================================================== -->
+            <aside class="controls-box border-cyan">
+                <h3 style="margin-top: 0; color: #8be9fd;">1. Bivariate Dataset (X, Y) &amp; Synthetic Generator</h3>
+                
+                <div class="inputs-row">
+                    <div style="flex: 1; min-width: 240px;">
+                        <label for="presetSelect">Load Example Dataset:</label>
+                        <select id="presetSelect">
+                            <option value="positive">Preset 1: Strong Positive Linear (Traffic vs. CPU Load)</option>
+                            <option value="negative">Preset 2: Moderate Negative Linear (Patch Rate vs. Exploits)</option>
+                            <option value="independent">Preset 3: Uncorrelated / Independent Noise (r &approx; 0)</option>
+                            <option value="nonlinear">Preset 4: Nonlinear Counterexample Y = X&sup2; (Dependent, r = 0)</option>
+                            <option value="outlier">Preset 5: Single High-Leverage Outlier Effect</option>
+                            <option value="custom">Custom / Synthetic / Uploaded Dataset</option>
+                        </select>
+                    </div>
+                    <div style="flex: 1; min-width: 240px;">
+                        <label for="csvFileInput">Upload CSV / TXT File (<code>x, y</code>):</label>
+                        <input type="file" id="csvFileInput" accept=".csv,.txt">
+                    </div>
+                </div>
+
+                <div style="margin-top: 8px; font-size: 0.85em;">
+                    <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: normal; cursor: pointer;">
+                        <input type="checkbox" id="hasHeaderCheck" style="width: auto;">
+                        Skip first line (file contains column headers)
+                    </label>
+                </div>
+
+                <hr style="border: 0; height: 1px; background: #444; margin: 15px 0;">
+
+                <h3 style="margin-top: 0; color: #ffb86c; font-size: 1em;">Synthetic Bivariate Gaussian Generator</h3>
+                <div class="inputs-row">
+                    <div style="flex: 1; min-width: 150px;">
+                        <label for="genN">Sample Size (n):</label>
+                        <input type="number" id="genN" value="60" min="5" max="1000">
+                    </div>
+                    <div style="flex: 1; min-width: 220px;">
+                        <label for="genRho">Target Correlation (&rho;): <span id="genRhoVal" style="color: #50fa7b;">0.75</span></label>
+                        <input type="range" id="genRho" min="-0.99" max="0.99" step="0.01" value="0.75" style="padding: 4px 0;">
+                    </div>
+                    <div style="flex: 1; min-width: 180px;">
+                        <button id="generateBtn" type="button" style="background: #ffb86c; margin-top: 22px;">Generate Synthetic (X, Y)</button>
+                    </div>
+                </div>
+
+                <hr style="border: 0; height: 1px; background: #444; margin: 15px 0;">
+
+                <div class="input-group" style="margin-bottom: 8px;">
+                    <label for="datasetInput">Raw Bivariate Observations (format: <code>x, y</code> per line):</label>
+                    <textarea id="datasetInput" rows="6"></textarea>
+                </div>
+
+                <div style="margin-bottom: 10px; font-size: 0.9em;">
+                    <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: normal; cursor: pointer;">
+                        <input type="checkbox" id="showResidualsCheck" checked style="width: auto;">
+                        Display OLS Vertical (Y|X) &amp; Horizontal (X|Y) Residual Projections on Plot
+                    </label>
+                </div>
+
+                <button id="analyzeBtn" type="button">Compute Regression Lines &amp; Verify Correlation</button>
+            </aside>
+
+            <!-- ========================================================== -->
+            <!-- NUMERICAL RESULTS & GEOMETRIC MEAN VERIFICATION            -->
+            <!-- ========================================================== -->
+            <div class="result-box border-pink">
+                <h3 style="color: #ff79c6; margin-top: 0;">Regression &amp; Correlation Summary</h3>
+                <p>Sample Size (n) &amp; Centroid (x&#772;, y&#772;): <span class="highlight-data" id="centroid-out">-</span></p>
+                <p>Sample Standard Deviations (s&#8339;, s&#7527;) &amp; Covariance: <span class="highlight-data" id="spread-out">-</span></p>
+                <hr style="border: 0; height: 1px; background: #444; margin: 12px 0;">
+                <p>Regression Line 1 (Y on X): <span class="highlight-data" style="color: #8be9fd;" id="line-yx-out">-</span></p>
+                <p>Regression Line 2 (X on Y): <span class="highlight-data" style="color: #ffb86c;" id="line-xy-out">-</span></p>
+                <hr style="border: 0; height: 1px; background: #444; margin: 12px 0;">
+                <p>Direct Pearson Correlation (r): <span class="success-data" id="pearson-r-out">-</span></p>
+                <p>Geometric Average <code>sgn(b&#7527;|&times;) &middot; &radic;(b&#7527;|&times; &middot; b&times;|&#7527;)</code>: <span class="success-data" id="geom-mean-out">-</span></p>
+                <p>Algebraic Discrepancy <code>|r &minus; r&#7501;&#7497;&#7506;|</code>: <span class="highlight-data" id="verify-diff-out">-</span></p>
+                <hr style="border: 0; height: 1px; background: #444; margin: 12px 0;">
+                <p>ANOVA Variance Decomposition (Y on X): <span class="highlight-data" id="anova-out">-</span></p>
+                <p>Linear Significance Test (H&#8320;: &rho; = 0): <span class="highlight-data" id="ttest-out">-</span></p>
+            </div>
+
+            <!-- ========================================================== -->
+            <!-- INTERACTIVE SCATTER PLOT & DUAL REGRESSION LINES           -->
+            <!-- ========================================================== -->
+            <div class="result-box border-cyan">
+                <h3 style="color: #8be9fd; margin-top: 0;">Scatter Plot, Centroid, Dual OLS Lines &amp; Residual Projections</h3>
+                <p style="font-size: 0.9em; margin-bottom: 10px;">Both lines intersect at <em>(x&#772;, y&#772;)</em>. The cyan line minimizes vertical distances; the orange dashed line minimizes horizontal distances. As <em>|r| &rarr; 1</em>, the two lines merge; as <em>r &rarr; 0</em>, they become orthogonal.</p>
+                <div id="chartRegression"></div>
+            </div>
+
+            <!-- ========================================================== -->
+            <!-- THEORETICAL SECTION 1: CORRELATION & OLS DERIVATION        -->
+            <!-- ========================================================== -->
+            <hr class="section-divider">
+
+            <div class="explanation-box border-purple" style="margin-top: 0;">
+                <h3 style="color: #bd93f9; margin-top: 0;">&#128221; 1. Correlation, Relationship with Regression &amp; OLS Derivation</h3>
+                <p><strong>Correlation and Regression Link:</strong> Pearson's correlation coefficient <em>r</em> quantifies the strength and direction of a <em>linear</em> relationship between <em>X</em> and <em>Y</em>, standardized to <code>[&minus;1, 1]</code> so that it is invariant under positive affine transformations:</p>
+                
+                <div style="background-color: #252533; padding: 14px; border-radius: 6px; margin: 12px 0; font-family: monospace; overflow-x: auto;">
+                    r = Cov(X, Y) / (s&#8339; &middot; s&#7527;) = &Sigma;(x&#7522; &minus; x&#772;)(y&#7522; &minus; y&#772;) / &radic;[ &Sigma;(x&#7522; &minus; x&#772;)&sup2; &middot; &Sigma;(y&#7522; &minus; y&#772;)&sup2; ]
+                </div>
+
+                <p>In simple linear regression, the coefficient of determination equals <code>R&sup2; = ESS / TSS = r&sup2;</code>, representing the fraction of total variance in <em>Y</em> explained by the linear model. Moreover, if both variables are standardized to z-scores (<code>Z&#8339;</code> and <code>Z&#7527;</code>), the OLS regression slope reduces directly to <em>r</em>.</p>
+
+                <p style="margin-top: 14px;"><strong>Solving the OLS Problem for <em>a</em> and <em>b</em>:</strong> To find the line <code>y&#770;&#7522; = a + b x&#7522;</code> minimizing the Residual Sum of Squares <code>RSS(a, b) = &Sigma;&#7522;&#8321;&#8319; (y&#7522; &minus; a &minus; b x&#7522;)&sup2;</code>, we set both first-order partial derivatives to zero (the <em>Normal Equations</em>):</p>
+
+                <div style="background-color: #252533; padding: 14px; border-radius: 6px; margin: 12px 0; font-family: monospace; overflow-x: auto;">
+                    &part;RSS / &part;a = &minus;2 &Sigma;(y&#7522; &minus; a &minus; b x&#7522;) = 0 &nbsp;&rArr;&nbsp; n&middot;a + b &Sigma;x&#7522; = &Sigma;y&#7522; &nbsp;&rArr;&nbsp; a = y&#772; &minus; b x&#772;<br><br>
+                    &part;RSS / &part;b = &minus;2 &Sigma;x&#7522;(y&#7522; &minus; a &minus; b x&#7522;) = 0 &nbsp;&rArr;&nbsp; &Sigma;x&#7522;(y&#7522; &minus; y&#772; &minus; b(x&#7522; &minus; x&#772;)) = 0
+                </div>
+
+                <p>Using <code>&Sigma;x&#7522;(x&#7522; &minus; x&#772;) = &Sigma;(x&#7522; &minus; x&#772;)&sup2;</code> and <code>&Sigma;x&#7522;(y&#7522; &minus; y&#772;) = &Sigma;(x&#7522; &minus; x&#772;)(y&#7522; &minus; y&#772;)</code>, we obtain the closed-form estimators:</p>
+
+                <div style="background-color: #252533; padding: 14px; border-radius: 6px; margin: 12px 0; font-family: monospace; color: #50fa7b; overflow-x: auto;">
+                    b = &Sigma;(x&#7522; &minus; x&#772;)(y&#7522; &minus; y&#772;) / &Sigma;(x&#7522; &minus; x&#772;)&sup2; = Cov(X, Y) / Var(X) = r &middot; (s&#7527; / s&#8339;)<br>
+                    a = y&#772; &minus; b &middot; x&#772;
+                </div>
+            </div>
+
+            <!-- ========================================================== -->
+            <!-- THEORETICAL SECTION 2: DUAL LINES & GEOMETRIC MEAN         -->
+            <!-- ========================================================== -->
+            <div class="explanation-box border-cyan">
+                <h3 style="color: #8be9fd; margin-top: 0;">&#128221; 2. Dual Regression Lines &amp; Geometric Average Verification</h3>
+                <ul>
+                    <li style="margin-bottom: 10px;"><strong>Directional Asymmetry:</strong> Minimizing vertical errors <code>&Sigma;(y&#7522; &minus; y&#770;&#7522;)&sup2;</code> yields the regression of <em>Y on X</em>: <code>y&#770; = a&#7527;|&times; + b&#7527;|&times; x</code> with slope <code>b&#7527;|&times; = r (s&#7527; / s&#8339;)</code>. Minimizing horizontal errors <code>&Sigma;(x&#7522; &minus; x&#770;&#7522;)&sup2;</code> yields the regression of <em>X on Y</em>: <code>x&#770; = a&times;|&#7527; + b&times;|&#7527; y</code> with slope <code>b&times;|&#7527; = r (s&#8339; / s&#7527;)</code>.</li>
+                    <li style="margin-bottom: 10px;"><strong>Geometric Mean Proof:</strong> Multiplying the two slopes cancels the standard deviations <code>s&#8339;</code> and <code>s&#7527;</code>:
+                        <br><code>b&#7527;|&times; &middot; b&times;|&#7527; = [ r (s&#7527; / s&#8339;) ] &middot; [ r (s&#8339; / s&#7527;) ] = r&sup2;</code>.
+                        <br>Since both slopes share the same sign as <code>Cov(X, Y)</code>, taking the signed square root gives <code>r = sgn(b&#7527;|&times;) &radic;(b&#7527;|&times; &middot; b&times;|&#7527;)</code>.
+                    </li>
+                    <li><strong>Regression Dilution &amp; Angle Between Lines:</strong> Because <code>|r| &le; 1</code>, each OLS line shrinks predictions toward the mean. When <code>|r| = 1</code>, <code>b&#7527;|&times; = 1 / b&times;|&#7527;</code> and both lines coincide; when <code>r = 0</code>, they become perpendicular (<code>y&#770; = y&#772;</code> and <code>x&#770; = x&#772;</code>).</li>
+                </ul>
+            </div>
+
+            <!-- ========================================================== -->
+            <!-- THEORETICAL SECTION 3: PROOF INDEPENDENCE => UNCORRELATION -->
+            <!-- ========================================================== -->
+            <div class="explanation-box border-red">
+                <h3 style="color: #ff5555; margin-top: 0;">&#128221; 3. Proof: Statistical Independence Implies Uncorrelation</h3>
+                <p><strong>Theorem:</strong> Let <em>X</em> and <em>Y</em> be random variables with finite second moments (<code>E[X&sup2;] &lt; &infin;</code>, <code>E[Y&sup2;] &lt; &infin;</code>). If <em>X</em> and <em>Y</em> are statistically independent, then <code>Cov(X, Y) = 0</code> and <code>&rho;&#8339;,&#7527; = 0</code>.</p>
+                
+                <div style="background-color: #252533; padding: 14px; border-radius: 6px; margin: 12px 0; font-family: monospace; overflow-x: auto;">
+                    1. Covariance identity: Cov(X, Y) = E[(X &minus; E[X])(Y &minus; E[Y])] = E[XY] &minus; E[X]E[Y].<br><br>
+                    2. By statistical independence, the joint distribution factorizes into marginals:<br>
+                    &nbsp;&nbsp;&nbsp;&bull; Continuous case: f&#8339;,&#7527;(x, y) = f&#8339;(x) &middot; f&#7527;(y)<br>
+                    &nbsp;&nbsp;&nbsp;&bull; Discrete case: &nbsp;&nbsp;P(X = x, Y = y) = P(X = x) &middot; P(Y = y)<br><br>
+                    3. Expectation of the product XY:<br>
+                    &nbsp;&nbsp;&nbsp;E[XY] = &int;&int; x y f&#8339;,&#7527;(x, y) dx dy = ( &int; x f&#8339;(x) dx ) &middot; ( &int; y f&#7527;(y) dy ) = E[X] &middot; E[Y]<br>
+                    &nbsp;&nbsp;&nbsp;(and analogously &Sigma;&#8339;&Sigma;&#7527; x y P(X=x)P(Y=y) = E[X]E[Y] in the discrete case).<br><br>
+                    4. Substituting into Step 1:<br>
+                    &nbsp;&nbsp;&nbsp;Cov(X, Y) = E[X]E[Y] &minus; E[X]E[Y] = 0 &nbsp;&rArr;&nbsp; &rho;&#8339;,&#7527; = Cov(X, Y) / (&sigma;&#8339; &sigma;&#7527;) = 0. &nbsp;&#8718;
+                </div>
+
+                <p><strong>Why the Converse Fails (Discrete Joint Distribution Counterexample):</strong> Uncorrelation only rules out <em>linear</em> dependence. Consider <code>X &isin; {&minus;1, 0, 1}</code> with equal probabilities <code>1/3</code> and deterministic relation <code>Y = X&sup2;</code>:</p>
+
+                <div class="table-wrapper" style="margin-bottom: 12px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>P(X = x, Y = y)</th>
+                                <th>Y = 0</th>
+                                <th>Y = 1</th>
+                                <th>Marginal P(X)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th>X = &minus;1</th>
+                                <td>0</td>
+                                <td>1/3</td>
+                                <td class="marginal-cell">1/3</td>
+                            </tr>
+                            <tr>
+                                <th>X = 0</th>
+                                <td>1/3</td>
+                                <td>0</td>
+                                <td class="marginal-cell">1/3</td>
+                            </tr>
+                            <tr>
+                                <th>X = +1</th>
+                                <td>0</td>
+                                <td>1/3</td>
+                                <td class="marginal-cell">1/3</td>
+                            </tr>
+                            <tr>
+                                <th>Marginal P(Y)</th>
+                                <td class="marginal-cell">1/3</td>
+                                <td class="marginal-cell">2/3</td>
+                                <td class="marginal-cell">1</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <p style="margin-bottom: 0;">Here <code>P(X=0, Y=0) = 1/3 &ne; P(X=0)P(Y=0) = 1/9</code> (strongly dependent), yet <code>E[X] = 0</code> and <code>E[XY] = (&minus;1)(1)(1/3) + (0)(0)(1/3) + (1)(1)(1/3) = 0</code>, so <code>Cov(X, Y) = 0</code> and <code>r = 0</code>.</p>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
