@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Homework 9: Poisson Process, Cauchy-Schwarz &amp; Parabolic Regression</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js" charset="utf-8"></script>
+</head>
+<body>
+
+    <div class="container">
+        
+        <header>
+            <h1>Poisson Process, Inequalities &amp; Parabolic Regression</h1>
+            <p>Arrival &amp; Interarrival Distributions, Cauchy&ndash;Schwarz / H&ouml;lder Proofs &amp; Quadratic OLS</p>
+        </header>
+
+        <main>
+            <!-- ========================================================== -->
+            <!-- EXERCISE 1: POISSON PROCESS SIMULATION                     -->
+            <!-- ========================================================== -->
+            <div style="text-align: center; margin-bottom: 20px;">
+                <h2 style="color: #ff79c6; border: none; font-size: 1.7em; margin-bottom: 5px;">Exercise 1: Homogeneous Poisson Process Simulation</h2>
+            </div>
+
+            <aside class="controls-box border-cyan">
+                <h3 style="margin-top: 0; color: #8be9fd;">Poisson Process Parameters</h3>
+                <div class="inputs-row">
+                    <div style="flex: 1; min-width: 170px;">
+                        <label for="poissonLambda">Arrival Rate (&lambda; events/unit time):</label>
+                        <input type="number" id="poissonLambda" value="2.0" min="0.1" max="50" step="0.1">
+                    </div>
+                    <div style="flex: 1; min-width: 170px;">
+                        <label for="poissonK">Target Arrival Order (k-th event):</label>
+                        <input type="number" id="poissonK" value="5" min="1" max="40" step="1">
+                    </div>
+                    <div style="flex: 1; min-width: 170px;">
+                        <label for="poissonM">Simulated Trajectories (M):</label>
+                        <input type="number" id="poissonM" value="3000" min="100" max="20000" step="100">
+                    </div>
+                </div>
+                <button id="runPoissonBtn" type="button">Simulate Poisson Process</button>
+            </aside>
+
+            <div class="result-box border-pink">
+                <h3 style="color: #ff79c6; margin-top: 0;">Empirical vs. Theoretical Moments</h3>
+                <p>Interarrival Times (T&#7522;) &mdash; Empirical Mean / Var: <span class="highlight-data" id="inter-emp-out">-</span></p>
+                <p>Interarrival Times &mdash; Theoretical <code>Exp(&lambda;)</code> Mean / Var: <span class="success-data" id="inter-theo-out">-</span></p>
+                <hr style="border: 0; height: 1px; background: #444; margin: 12px 0;">
+                <p>k-th Arrival Time (S&#8342;) &mdash; Empirical Mean / Var: <span class="highlight-data" id="arr-emp-out">-</span></p>
+                <p>k-th Arrival Time &mdash; Theoretical <code>Gamma(k, &lambda;)</code> Mean / Var: <span class="success-data" id="arr-theo-out">-</span></p>
+            </div>
+
+            <div class="result-box border-cyan">
+                <h3 style="color: #8be9fd; margin-top: 0;">1A. Interarrival Times Distribution: Empirical vs. Exponential(&lambda;)</h3>
+                <div id="chartInterarrival"></div>
+            </div>
+
+            <div class="result-box border-purple">
+                <h3 style="color: #bd93f9; margin-top: 0;">1B. k-th Arrival Time (S&#8342;) Distribution: Empirical vs. Gamma(k, &lambda;)</h3>
+                <div id="chartArrival"></div>
+            </div>
+
+            <!-- THEORETICAL PROOFS FOR EXERCISE 1 -->
+            <div class="explanation-box border-purple">
+                <h3 style="color: #bd93f9; margin-top: 0;">&#128221; Theoretical Proofs: Interarrival &amp; Arrival Time Distributions</h3>
+                <p>Let <code>{N(t), t &ge; 0}</code> be a homogeneous Poisson process with rate <code>&lambda; &gt; 0</code>, meaning <code>N(0) = 0</code>, increments on disjoint intervals are independent, and <code>N(t + s) &minus; N(s) ~ Poisson(&lambda;t)</code>.</p>
+
+                <div style="background-color: #252533; padding: 14px; border-radius: 6px; margin: 12px 0; font-family: monospace; overflow-x: auto;">
+                    <strong>1. Proof that Interarrival Times T&#7522; ~ Exponential(&lambda;):</strong><br><br>
+                    &bull; Let T&#8321; be the time of the first arrival. The event {T&#8321; &gt; t} occurs if and only if zero events occur in [0, t]:<br>
+                    &nbsp;&nbsp;P(T&#8321; &gt; t) = P(N(t) = 0) = [ (&lambda;t)&sup0; &middot; e&#8315;&lambda;&#7511; ] / 0! = e&#8315;&lambda;&#7511; &nbsp;(for t &ge; 0).<br><br>
+                    &bull; Hence, the CDF is F&#8348;&#8321;(t) = P(T&#8321; &le; t) = 1 &minus; e&#8315;&lambda;&#7511;, and differentiating gives the Exponential PDF:<br>
+                    &nbsp;&nbsp;f&#8348;&#8321;(t) = d/dt (1 &minus; e&#8315;&lambda;&#7511;) = &lambda; e&#8315;&lambda;&#7511;, &nbsp;with E[T&#8321;] = 1/&lambda; and Var(T&#8321;) = 1/&lambda;&sup2;.<br><br>
+                    &bull; For T&#8322; = S&#8322; &minus; S&#8321;, conditioning on S&#8321; = s and using stationary independent increments:<br>
+                    &nbsp;&nbsp;P(T&#8322; &gt; t | S&#8321; = s) = P(N(s + t) &minus; N(s) = 0 | S&#8321; = s) = P(N(t) = 0) = e&#8315;&lambda;&#7511;.<br>
+                    &nbsp;&nbsp;By induction, T&#8321;, T&#8322;, &hellip; are i.i.d. Exponential(&lambda;) random variables. &nbsp;&#8718;
+                </div>
+
+                <div style="background-color: #252533; padding: 14px; border-radius: 6px; margin: 12px 0; font-family: monospace; overflow-x: auto;">
+                    <strong>2. Proof that k-th Arrival Time S&#8342; = &Sigma;&#7522;&#8321;&#7503; T&#7522; ~ Gamma(k, &lambda;) (Erlang):</strong><br><br>
+                    &bull; The k-th arrival occurs by time s if and only if at least k events have occurred in [0, s]:<br>
+                    &nbsp;&nbsp;F&#8346;&#8342;(s) = P(S&#8342; &le; s) = P(N(s) &ge; k) = 1 &minus; &Sigma;&#11388;&#8320;&#7503;&#8315;&sup1; [ (&lambda;s)&#11388; e&#8315;&lambda;&#738; / j! ].<br><br>
+                    &bull; Differentiating with respect to s yields a telescoping sum:<br>
+                    &nbsp;&nbsp;f&#8346;&#8342;(s) = &lambda; e&#8315;&lambda;&#738; &minus; &Sigma;&#11388;&#8321;&#7503;&#8315;&sup1; [ (&lambda;&#11388; s&#11388;&#8315;&sup1; e&#8315;&lambda;&#738;)/(j&minus;1)! &minus; (&lambda;&#11388;&#8314;&sup1; s&#11388; e&#8315;&lambda;&#738;)/j! ]<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= [ &lambda;&#7503; s&#7503;&#8315;&sup1; e&#8315;&lambda;&#738; ] / (k &minus; 1)! &nbsp;(for s &ge; 0), &nbsp;with E[S&#8342;] = k/&lambda; and Var(S&#8342;) = k/&lambda;&sup2;.<br><br>
+                    &bull; Equivalently, via Moment Generating Functions (MGF) for t &lt; &lambda;:<br>
+                    &nbsp;&nbsp;M&#8346;&#8342;(t) = &Pi;&#7522;&#8321;&#7503; E[e&#7511;&#7488;&#7522;] = [ &lambda; / (&lambda; &minus; t) ]&#7503;, which uniquely identifies Gamma(k, &lambda;). &nbsp;&#8718;
+                </div>
+            </div>
+
+            <!-- ========================================================== -->
+            <!-- EXERCISE 1.B: CAUCHY-SCHWARZ & HOLDER'S INEQUALITIES       -->
+            <!-- ========================================================== -->
+            <hr class="section-divider">
+
+            <div style="text-align: center; margin-bottom: 20px;">
+                <h2 style="color: #8be9fd; border: none; font-size: 1.7em; margin-bottom: 5px;">Exercise 1.B: Cauchy&ndash;Schwarz &amp; H&ouml;lder's Inequalities</h2>
+            </div>
+
+            <div class="explanation-box border-cyan" style="margin-top: 0;">
+                <h3 style="color: #8be9fd; margin-top: 0;">&#128221; Proof of Cauchy&ndash;Schwarz &amp; Normalization of Pearson's <em>r</em></h3>
+                <p><strong>Theorem (Cauchy&ndash;Schwarz Inequality):</strong> For any two vectors <code>x, y &isin; &Ropf;&#8319;</code>, <code>|x &middot; y| &le; &parallel;x&parallel; &parallel;y&parallel;</code>, with equality if and only if <em>x</em> and <em>y</em> are linearly dependent.</p>
+
+                <div style="background-color: #252533; padding: 14px; border-radius: 6px; margin: 12px 0; font-family: monospace; overflow-x: auto;">
+                    <strong>Algebraic Proof:</strong><br><br>
+                    1. If y = 0, both sides equal 0 and the inequality holds trivially. Assume y &ne; 0.<br>
+                    2. For any scalar t &isin; &Ropf;, the squared Euclidean norm of (x &minus; t y) is non-negative:<br>
+                    &nbsp;&nbsp;&nbsp;p(t) = &parallel;x &minus; t y&parallel;&sup2; = &Sigma;&#7522;&#8321;&#8319; (x&#7522; &minus; t y&#7522;)&sup2; = &parallel;y&parallel;&sup2; t&sup2; &minus; 2(x &middot; y) t + &parallel;x&parallel;&sup2; &ge; 0.<br><br>
+                    3. Since p(t) is an upward-opening quadratic polynomial with at most one real root, its discriminant must satisfy &Delta; &le; 0:<br>
+                    &nbsp;&nbsp;&nbsp;&Delta; = [ &minus;2(x &middot; y) ]&sup2; &minus; 4 &parallel;y&parallel;&sup2; &parallel;x&parallel;&sup2; &le; 0 &nbsp;&rArr;&nbsp; (x &middot; y)&sup2; &le; &parallel;x&parallel;&sup2; &parallel;y&parallel;&sup2;.<br><br>
+                    4. Taking non-negative square roots yields: |x &middot; y| &le; &parallel;x&parallel; &parallel;y&parallel;. &nbsp;&#8718;<br><br>
+                    <strong>Application to Pearson Correlation (r):</strong><br>
+                    Set x&#7522; = X&#7522; &minus; X&#772; and y&#7522; = Y&#7522; &minus; Y&#772;. Then:<br>
+                    |r| = | &Sigma;(X&#7522; &minus; X&#772;)(Y&#7522; &minus; Y&#772;) | / [ &radic;&Sigma;(X&#7522; &minus; X&#772;)&sup2; &radic;&Sigma;(Y&#7522; &minus; Y&#772;)&sup2; ] = |x &middot; y| / (&parallel;x&parallel; &parallel;y&parallel;) &le; 1 &nbsp;&rArr;&nbsp; r &isin; [&minus;1, 1].
+                </div>
+
+                <h3 style="color: #bd93f9; margin-top: 20px;">&#128221; Optional Generalization: H&ouml;lder's Inequality</h3>
+                <p><strong>Theorem (H&ouml;lder's Inequality):</strong> Let <code>p, q &gt; 1</code> be conjugate H&ouml;lder exponents satisfying <code>1/p + 1/q = 1</code>. Then for any <code>x, y &isin; &Ropf;&#8319;</code>, <code>&Sigma;&#7522;&#8321;&#8319; |x&#7522; y&#7522;| &le; &parallel;x&parallel;&#8346; &parallel;y&parallel;&#8347;</code>, where <code>&parallel;x&parallel;&#8346; = (&Sigma;|x&#7522;|&#7510;)&sup1;&#8260;&#7510;</code> (recovering Cauchy&ndash;Schwarz when <code>p = q = 2</code>).</p>
+
+                <div style="background-color: #252533; padding: 14px; border-radius: 6px; margin: 12px 0; font-family: monospace; overflow-x: auto;">
+                    <strong>Proof via Young's Inequality:</strong><br><br>
+                    1. Because ln(u) is strictly concave on (0, &infin;), for any a, b &gt; 0 and 1/p + 1/q = 1:<br>
+                    &nbsp;&nbsp;&nbsp;ln(a&#7510;/p + b&#7515;/q) &ge; (1/p) ln(a&#7510;) + (1/q) ln(b&#7515;) = ln(ab) &nbsp;&rArr;&nbsp; ab &le; a&#7510;/p + b&#7515;/q &nbsp;(Young's Inequality).<br><br>
+                    2. Assume &parallel;x&parallel;&#8346; &gt; 0 and &parallel;y&parallel;&#8347; &gt; 0. Apply Young's inequality to a&#7522; = |x&#7522;| / &parallel;x&parallel;&#8346; and b&#7522; = |y&#7522;| / &parallel;y&parallel;&#8347;:<br>
+                    &nbsp;&nbsp;&nbsp;|x&#7522; y&#7522;| / (&parallel;x&parallel;&#8346; &parallel;y&parallel;&#8347;) &le; |x&#7522;|&#7510; / (p &parallel;x&parallel;&#8346;&#7510;) + |y&#7522;|&#7515; / (q &parallel;y&parallel;&#8347;&#7515;).<br><br>
+                    3. Summing over i = 1, &hellip;, n:<br>
+                    &nbsp;&nbsp;&nbsp;&Sigma;|x&#7522; y&#7522;| / (&parallel;x&parallel;&#8346; &parallel;y&parallel;&#8347;) &le; 1/p + 1/q = 1 &nbsp;&rArr;&nbsp; &Sigma;&#7522;&#8321;&#8319; |x&#7522; y&#7522;| &le; &parallel;x&parallel;&#8346; &parallel;y&parallel;&#8347;. &nbsp;&#8718;
+                </div>
+            </div>
+
+            <!-- ========================================================== -->
+            <!-- EXERCISE 2: PARABOLIC REGRESSION & R^2 VS r^2              -->
+            <!-- ========================================================== -->
+            <hr class="section-divider">
+
+            <div style="text-align: center; margin-bottom: 20px;">
+                <h2 style="color: #50fa7b; border: none; font-size: 1.7em; margin-bottom: 5px;">Exercise 2: Parabolic Regression &amp; R&sup2; vs. Pearson r&sup2;</h2>
+            </div>
+
+            <aside class="controls-box border-cyan">
+                <h3 style="margin-top: 0; color: #8be9fd;">Bivariate Dataset (X, Y) for Polynomial OLS</h3>
+                
+                <div class="inputs-row">
+                    <div style="flex: 1; min-width: 240px;">
+                        <label for="polyPresetSelect">Load Example Dataset:</label>
+                        <select id="polyPresetSelect">
+                            <option value="parabola_noisy">Preset 1: Noisy Quadratic Trajectory (c &ne; 0, R&sup2; &gt; r&sup2;)</option>
+                            <option value="parabola_symmetric">Preset 2: Symmetric Parabola y = x&sup2; (R&sup2; = 1, yet r&sup2; = 0)</option>
+                            <option value="pure_linear">Preset 3: Pure Linear Data y = 3 + 2x (c = 0 &rArr; R&sup2; = r&sup2;)</option>
+                            <option value="concave_curve">Preset 4: Concave Diminishing Returns (c &lt; 0)</option>
+                            <option value="custom">Custom / Uploaded Dataset</option>
+                        </select>
+                    </div>
+                    <div style="flex: 1; min-width: 240px;">
+                        <label for="polyCsvInput">Upload CSV / TXT File (<code>x, y</code>):</label>
+                        <input type="file" id="polyCsvInput" accept=".csv,.txt">
+                    </div>
+                </div>
+
+                <div style="margin-top: 8px; font-size: 0.85em;">
+                    <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: normal; cursor: pointer;">
+                        <input type="checkbox" id="polyHeaderCheck" style="width: auto;">
+                        Skip first line (file contains column headers)
+                    </label>
+                </div>
+
+                <div class="input-group" style="margin-top: 15px; margin-bottom: 5px;">
+                    <label for="polyDatasetInput">Raw Bivariate Observations (format: <code>x, y</code> per line):</label>
+                    <textarea id="polyDatasetInput" rows="6"></textarea>
+                </div>
+
+                <button id="runPolyBtn" type="button" style="background: #50fa7b;">Fit Parabola &amp; Compare R&sup2; vs. r&sup2;</button>
+            </aside>
+
+            <div class="result-box border-pink">
+                <h3 style="color: #ff79c6; margin-top: 0;">Quadratic vs. Linear OLS Comparison</h3>
+                <p>Fitted Parabola (<code>y&#770; = a + bx + cx&sup2;</code>): <span class="success-data" id="poly-eq-out">-</span></p>
+                <p>Fitted Linear Line (<code>y&#770;&#8343;&#7522;&#8345; = a&#8320; + b&#8320;x</code>): <span class="highlight-data" style="color: #8be9fd;" id="lin-eq-out">-</span></p>
+                <hr style="border: 0; height: 1px; background: #444; margin: 12px 0;">
+                <p>Parabolic Coefficient of Determination (<code>R&sup2;&#7515;&#7512;&#7491;&#7496;</code>): <span class="success-data" id="poly-r2-out">-</span></p>
+                <p>Adjusted R&sup2; (<code>R&sup2;&#7491;&#7496;&#11388;</code>, penalizing extra parameter): <span class="highlight-data" id="poly-adj-r2-out">-</span></p>
+                <p>Squared Pearson Correlation (<code>r&#8339;&#7527;&sup2; = R&sup2;&#8343;&#7522;&#8345;</code>): <span class="highlight-data" id="lin-r2-out">-</span></p>
+                <p>Squared Correlation of Observed vs. Fitted (<code>r&sup2;(Y, Y&#770;&#7515;&#7512;&#7491;&#7496;)</code>): <span class="highlight-data" id="yyhat-r2-out">-</span></p>
+                <hr style="border: 0; height: 1px; background: #444; margin: 12px 0;">
+                <p>Coincidence Check (<code>R&sup2;&#7515;&#7512;&#7491;&#7496; &minus; r&#8339;&#7527;&sup2;</code>): <span class="highlight-data" id="r2-diff-out">-</span></p>
+            </div>
+
+            <div class="result-box border-cyan">
+                <h3 style="color: #8be9fd; margin-top: 0;">2. Scatter Plot: Parabolic Fit vs. Linear Fit</h3>
+                <div id="chartPolyRegression"></div>
+            </div>
+
+            <!-- THEORETICAL DISCUSSION FOR EXERCISE 2 -->
+            <div class="explanation-box border-red">
+                <h3 style="color: #ff5555; margin-top: 0;">&#128221; Discussion: Parabolic R&sup2; vs. Squared Pearson Correlation (r&sup2;)</h3>
+                <ul>
+                    <li style="margin-bottom: 10px;"><strong>Quadratic OLS Formulation:</strong> Fitting <code>y&#770;&#7522; = a + b x&#7522; + c x&#7522;&sup2;</code> minimizes <code>RSS&#7515;&#7512;&#7491;&#7496; = &Sigma;(y&#7522; &minus; a &minus; b x&#7522; &minus; c x&#7522;&sup2;)&sup2;</code>. Setting partial derivatives with respect to <em>a, b, c</em> to zero yields a 3&times;3 linear system of normal equations (<code>X&#7488;X &beta; = X&#7488;y</code>).</li>
+                    <li style="margin-bottom: 10px;"><strong>Definition of R&sup2; in Parabolic Regression:</strong> Because the model includes an intercept <em>a</em>, the total sum of squares still decomposes cleanly as <code>TSS = ESS + RSS</code>, so <code>R&sup2;&#7515;&#7512;&#7491;&#7496; = 1 &minus; (RSS&#7515;&#7512;&#7491;&#7496; / TSS) = ESS&#7515;&#7512;&#7491;&#7496; / TSS &isin; [0, 1]</code> measures the proportion of variance in <em>Y</em> explained by the <em>quadratic curve</em>.</li>
+                    <li style="margin-bottom: 10px;"><strong>Key Differences from the Linear Case:</strong>
+                        <br>1. <em>Non-decreasing property:</em> Since linear regression is nested inside quadratic regression (setting <code>c = 0</code>), we always have <code>R&sup2;&#7515;&#7512;&#7491;&#7496; &ge; R&sup2;&#8343;&#7522;&#8345; = r&#8339;&#7527;&sup2;</code>. Adding a quadratic term can never decrease <em>R&sup2;</em>, even on pure noise (which is why <strong>Adjusted R&sup2;</strong> is used to penalize unnecessary parameters).
+                        <br>2. <em>What R&sup2; equals:</em> While <code>R&sup2;&#8343;&#7522;&#8345; = r&#8339;&#7527;&sup2;</code>, in parabolic regression <code>R&sup2;&#7515;&#7512;&#7491;&#7496; = r&sup2;(Y, Y&#770;&#7515;&#7512;&#7491;&#7496;)</code> (the squared correlation between observed <em>Y</em> and parabolic predictions <em>Y&#770;</em>), <strong>not</strong> <code>r&#8339;&#7527;&sup2;</code>.
+                    </li>
+                    <li><strong>When Do R&sup2;&#7515;&#7512;&#7491;&#7496; and r&#8339;&#7527;&sup2; Coincide?</strong>
+                        <br>They coincide <strong>if and only if</strong> the fitted quadratic coefficient is zero (<strong><code>c = 0</code></strong>), meaning the parabolic fit collapses to the OLS straight line (<code>RSS&#7515;&#7512;&#7491;&#7496; = RSS&#8343;&#7522;&#8345;</code>). By the Frisch&ndash;Waugh&ndash;Lovell theorem, <code>c = 0</code> holds precisely when the part of <em>x&sup2;</em> orthogonal to <code>{1, x}</code> has zero sample covariance with <em>y</em> (e.g., exact linear data in <strong>Preset 3</strong>). Conversely, on a symmetric parabola <code>y = x&sup2;</code> centered at 0 (<strong>Preset 2</strong>), <code>r&#8339;&#7527;&sup2; = 0</code> while <code>R&sup2;&#7515;&#7512;&#7491;&#7496; = 1</code>.
+                    </li>
+                </ul>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
